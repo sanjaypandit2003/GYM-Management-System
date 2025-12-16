@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Xpose Fitness Hub - Access</title>
+
+    <!--
+      Access page for Xpose Fitness Hub
+      - Contains Login and Registration UI
+      - Inline modular Firebase script at the bottom handles Auth + Firestore operations
+      - Keep client-side role checks for UX only — enforce role-based access using Firebase Security Rules
+    -->
+
+    <style>
+        /* Basic reset & base font */
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+        body { background-color: #050505; min-height: 100vh; display: flex; align-items: center; justify-content: center; }
+
+        /* Card wrapper (centered box) */
+        .card { background-color: #111; width: 100%; max-width: 420px; padding: 40px 35px; border-radius: 15px; box-shadow: 0 0 25px rgba(0, 255, 136, 0.05); border: 1px solid #1a1a1a; position: relative; }
+
+        /* Header area: title + subtitle + back button (shown on register) */
+        .header { text-align: center; margin-bottom: 25px; position: relative; }
+        .header h1 { color: #fff; font-size: 24px; font-weight: 700; margin-bottom: 5px; }
+        .header p { color: #666; font-size: 13px; }
+
+        /* Back button (hidden on login view, shown when register is active) */
+        .back-btn { position: absolute; left: 0; top: 5px; background: none; border: none; color: #666; font-size: 24px; cursor: pointer; display: none; line-height: 1; }
+        .back-btn:hover { color: #00ff88; }
+
+        /* Role Tabs (Admin / Member / User) */
+        .tabs { display: flex; justify-content: center; gap: 20px; margin-bottom: 30px; border-bottom: 1px solid #222; }
+        .tab-btn { background: none; border: none; color: #666; font-size: 14px; font-weight: 600; padding: 10px 15px; cursor: pointer; position: relative; }
+        .tab-btn.active { color: #00ff88; }
+        .tab-btn.active::after { content: ''; position: absolute; bottom: -1px; left: 0; width: 100%; height: 2px; background-color: #00ff88; box-shadow: 0 0 10px #00ff88; }
+
+        /* Sections for login/register; we toggle .active to show/hide */
+        .form-section { display: none; animation: fadeIn 0.3s ease-in-out; }
+        .form-section.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Form styles */
+        .form-group { margin-bottom: 18px; }
+        .form-group label { display: block; color: #fff; font-size: 13px; margin-bottom: 8px; font-weight: 500; }
+        input, select { width: 100%; background-color: #161616; border: 1px solid #333; padding: 12px 15px; border-radius: 6px; color: #ccc; font-size: 14px; outline: none; transition: 0.3s; }
+        input:focus, select:focus { border-color: #00ff88; background-color: #0a0a0a; }
+
+        /* Eye icon to toggle password visibility */
+        .eye-icon { position: absolute; right: 15px; top: 38px; cursor: pointer; }
+        .eye-icon svg { fill: #666; width: 20px; height: 20px; }
+        .eye-icon:hover svg { fill: #fff; }
+
+        /* Primary action button */
+        .action-btn { width: 100%; padding: 12px; background-color: #00ff88; color: #000; border: none; border-radius: 6px; font-size: 15px; font-weight: 700; cursor: pointer; margin-top: 10px; transition: 0.2s; }
+        .action-btn:hover { background-color: #00cc6a; }
+
+        /* Footer links */
+        .footer { margin-top: 20px; text-align: center; font-size: 13px; color: #555; }
+        .footer a { color: #00ff88; text-decoration: none; font-weight: 600; cursor: pointer; }
+        .footer a:hover { text-decoration: underline; }
+
+        /* Message displays (error/success) */
+        .msg { font-size: 13px; text-align: center; margin-bottom: 15px; display: none; }
+        .error-msg { color: #ff4444; }
+        .success-msg { color: #00ff88; }
+    </style>
+</head>
+<body>
+
+    <!--
+      Main card: contains role tabs, messages, and two form sections (login / register).
+      IDs used here are referenced by the embedded script below:
+       - role-tabs, back-to-login
+       - login-section, register-section
+       - loginForm, registerForm
+       - error-display, success-display
+    -->
+    <div class="card">
+        <div class="header">
+            <!-- Back button visible when register view is active -->
+            <button id="back-to-login" class="back-btn" onclick="showLogin()">←</button>
+
+            <h1>Xpose Fitness Hub</h1>
+            <p id="header-subtitle">Login to your account</p>
+        </div>
+
+        <!-- Role selection tabs (affects redirect after login) -->
+        <div class="tabs" id="role-tabs">
+            <button class="tab-btn active" onclick="setRole(this, 'Admin')">Admin</button>
+            <button class="tab-btn" onclick="setRole(this, 'Member')">Member</button>
+            <button class="tab-btn" onclick="setRole(this, 'User')">User</button>
+        </div>
+
+        <!-- Message placeholders (JS will set text + display) -->
+        <p class="msg error-msg" id="error-display"></p>
+        <p class="msg success-msg" id="success-display"></p>
+
+        <!-- ===========================
+             LOGIN SECTION (default visible)
+             - When submitted, script signs user in with Firebase Auth
+             - After sign-in, Firestore user doc is checked for role and redirect happens
+           =========================== -->
+        <div id="login-section" class="form-section active">
+            <form id="loginForm">
+                <div class="form-group">
+                    <label>Email Address</label>
+                    <input type="email" id="login-email" placeholder="Enter your email" required>
+                </div>
+
+                <div class="form-group" style="position:relative">
+                    <label>Password</label>
+                    <input type="password" id="login-password" placeholder="Enter your password" required>
+                    <!-- Eye icon toggles the password field visibility -->
+                    <div class="eye-icon" onclick="togglePass('login-password')">
+                        <!-- Simple SVG eye icon -->
+                        <svg viewBox="0 0 24 24"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg>
+                    </div>
+                </div>
+
+                <button type="submit" class="action-btn">Login</button>
+            </form>
+
+            <div class="footer">Don't have an account? <a onclick="showRegister()">Register</a></div>
+        </div>
+
+        <!-- ===========================
+             REGISTER SECTION
+             - Creates a new Firebase Auth user and Firestore user doc
+             - Role select should be used carefully; do not allow open creation of Admins in production
+             - Consider server-side checks or invitation flow for Admin creation
+           =========================== -->
+        <div id="register-section" class="form-section">
+            <form id="registerForm">
+                <div class="form-group">
+                    <label>I am a:</label>
+                    <select id="reg-role">
+                        <!-- Be cautious with Admin option in public forms -->
+                        <option value="Member">Member</option>
+                        <option value="User">User</option>
+                        <option value="Admin">Admin</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>Full Name</label>
+                    <input type="text" id="reg-name" placeholder="John Doe" required>
+                </div>
+
+                <div class="form-group">
+                    <label>Email Address</label>
+                    <input type="email" id="reg-email" placeholder="Enter your email" required>
+                </div>
+
+                <div class="form-group" style="position:relative">
+                    <label>Password</label>
+                    <input type="password" id="reg-password" placeholder="Create password" required>
+                    <div class="eye-icon" onclick="togglePass('reg-password')">
+                        <svg viewBox="0 0 24 24"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Confirm Password</label>
+                    <input type="password" id="reg-confirm" placeholder="Confirm password" required>
+                </div>
+
+                <button type="submit" class="action-btn">Register Now</button>
+            </form>
+
+            <div class="footer">Already have an account? <a onclick="showLogin()">Login</a></div>
+        </div>
+    </div>
+
+    <!--
+      Inline module script:
+      - Uses Firebase v12 modular SDK
+      - Handles UI toggles, registration, and login flows
+      - Important: client-side role checks improve UX but DON'T replace security rules
+    -->
+    <script type="module">
+        // Firebase imports (modular SDK from CDN)
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js";
+        import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
+        import { getFirestore, doc, setDoc, getDoc } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
+
+        // Firebase project configuration (same as admin/app)
+        const firebaseConfig = {
+            apiKey: "AIzaSyDO4o2pvwycLiKJh4hi6Fo6KtC3-tvIdkM",
+            authDomain: "gymmanagement-4082c.firebaseapp.com",
+            projectId: "gymmanagement-4082c",
+            storageBucket: "gymmanagement-4082c.firebasestorage.app",
+            messagingSenderId: "959044357392",
+            appId: "1:959044357392:web:48809142b58cab9fdca995"
+        };
+
+        // Initialize services
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        // Local role state — used to decide redirect after login
+        let currentRole = 'Admin';
+
+        // ------------------------
+        // UI helpers (exposed to HTML via window)
+        // ------------------------
+        window.setRole = (el, role) => {
+            // Toggle active visual state on tabs
+            document.querySelectorAll('.tab-btn').forEach(t => t.classList.remove('active'));
+            el.classList.add('active');
+            currentRole = role;
+        };
+
+        window.showRegister = () => {
+            // Show registration view and hide role tabs (back button becomes visible)
+            document.getElementById('login-section').classList.remove('active');
+            document.getElementById('register-section').classList.add('active');
+            document.getElementById('role-tabs').style.display = 'none';
+            document.getElementById('back-to-login').style.display = 'block';
+            document.getElementById('header-subtitle').innerText = "Create a new account";
+            document.getElementById('error-display').style.display = 'none';
+        };
+
+        window.showLogin = () => {
+            // Return to login view and restore role tabs
+            document.getElementById('register-section').classList.remove('active');
+            document.getElementById('login-section').classList.add('active');
+            document.getElementById('role-tabs').style.display = 'flex';
+            document.getElementById('back-to-login').style.display = 'none';
+            document.getElementById('header-subtitle').innerText = "Login to your account";
+            document.getElementById('error-display').style.display = 'none';
+        };
+
+        // Toggle password visibility for a given input id
+        window.togglePass = (id) => {
+            const f = document.getElementById(id);
+            f.type = f.type === 'password' ? 'text' : 'password';
+        };
+
+        // Generic message display helper (error/success)
+        const displayMsg = (type, msg) => {
+            const el = document.getElementById(type === 'error' ? 'error-display' : 'success-display');
+            el.innerText = msg;
+            el.style.display = 'block';
+            setTimeout(() => el.style.display = 'none', 4000);
+        };
+
+        // ------------------------
+        // Registration handler
+        // - Creates an Auth user and writes a user doc in Firestore
+        // - NOTE: Prevent open creation of Admin accounts in production
+        // ------------------------
+        document.getElementById('registerForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const role = document.getElementById('reg-role').value;
+            const name = document.getElementById('reg-name').value;
+            const email = document.getElementById('reg-email').value;
+            const pass = document.getElementById('reg-password').value;
+            const conf = document.getElementById('reg-confirm').value;
+
+            if (pass !== conf) return displayMsg('error', "Passwords do not match!");
+
+            try {
+                // Create Auth user
+                const uc = await createUserWithEmailAndPassword(auth, email, pass);
+
+                // Create Firestore user document (basic profile)
+                await setDoc(doc(db, "users", uc.user.uid), { fullName: name, email: email, role: role });
+
+                displayMsg('success', "Account Created! Redirecting...");
+                setTimeout(() => window.showLogin(), 1500);
+            } catch (err) {
+                // Show readable error to user
+                displayMsg('error', err.message);
+            }
+        });
+
+        // ------------------------
+        // Login handler
+        // - Signs in and checks Firestore user.role before redirect
+        // - Client-side check for UX only; server-side enforcement required
+        // ------------------------
+        document.getElementById('loginForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const email = document.getElementById('login-email').value;
+            const pass = document.getElementById('login-password').value;
+
+            try {
+                // Firebase sign-in
+                const uc = await signInWithEmailAndPassword(auth, email, pass);
+
+                // Get stored role from Firestore
+                const docSnap = await getDoc(doc(db, "users", uc.user.uid));
+
+                if (docSnap.exists()) {
+                    const data = docSnap.data();
+
+                    // Check role match
+                    if (data.role === currentRole) {
+                        // Redirect based on role
+                        if(currentRole === 'Admin') window.location.href = "admin.html";
+                        else if(currentRole === 'Member') window.location.href = "member.html";
+                        else window.location.href = "user.html";
+                    } else {
+                        displayMsg('error', `Access Denied: You are a ${data.role}, not ${currentRole}`);
+                    }
+                } else {
+                    displayMsg('error', "User data not found.");
+                }
+            } catch (err) {
+                displayMsg('error', "Login Failed: " + err.message);
+            }
+        });
+    </script>
+</body>
+</html>

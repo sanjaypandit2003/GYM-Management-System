@@ -1,0 +1,1640 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Xpose Fitness Dashboard</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        /* BASE & LAYOUT */
+        :root {
+            --color-bg: #0d1117;
+            --color-surface: #161b22;
+            --color-card: #0e141a;
+            --color-text-primary: #f0f6fc;
+            --color-text-secondary: #8b949e;
+            --color-accent: #0088ff; 
+            --color-accent-dark: #005bb5;
+            --color-success: #3fb950;
+            --color-danger: #f85149; 
+            --color-warning: #ffc107; /* Changed to #ffc107 for star ratings */
+            --color-info: #03a9f4;
+            --color-purple: #9c27b0;
+            --color-badge-bg: rgba(63, 185, 80, 0.2);
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+        body { background-color: var(--color-bg); color: var(--color-text-primary); display: flex; min-height: 100vh; }
+        
+        /* SIDEBAR (NAV) */
+        .sidebar { 
+            width: 250px; padding: 20px; background-color: var(--color-surface); 
+            display: flex; flex-direction: column; justify-content: space-between;
+        }
+        .logo { color: var(--color-accent); font-size: 20px; font-weight: 700; margin-bottom: 40px; }
+        .nav-link { 
+            display: flex; align-items: center; padding: 12px 15px; margin-bottom: 5px; 
+            border-radius: 6px; color: var(--color-text-secondary); text-decoration: none; 
+            transition: background-color 0.2s, color 0.2s; 
+        }
+        .nav-link i { margin-right: 15px; font-size: 16px; width: 20px; text-align: center;}
+        .nav-link:hover, .nav-link.active { background-color: var(--color-card); color: var(--color-text-primary); }
+        .nav-link.active { border-left: 3px solid var(--color-accent); }
+        
+        /* LOGOUT BUTTON (RED) */
+        .logout-section { margin-top: auto; padding-top: 20px; border-top: 1px solid #2d333b; }
+        .logout-btn { 
+            width: 100%; padding: 10px; border: 1px solid var(--color-danger); 
+            background-color: rgba(248, 81, 73, 0.1); 
+            color: var(--color-danger); 
+            text-align: left; cursor: pointer; display: flex; align-items: center; border-radius: 6px;
+            transition: color 0.2s, background-color 0.2s;
+        }
+        .logout-btn i { margin-right: 15px; font-size: 16px; width: 20px; text-align: center;}
+        .logout-btn:hover { 
+            background-color: var(--color-danger); 
+            color: var(--color-text-primary); 
+        }
+
+        /* MAIN CONTENT & HEADER */
+        .main-content { flex-grow: 1; padding: 30px; }
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; }
+        .welcome-title { font-size: 28px; font-weight: 600; }
+        .welcome-title span { color: var(--color-accent); }
+        
+        .header-utilities { display: flex; align-items: center; gap: 20px; }
+        .search-box { 
+            padding: 8px 15px; background-color: var(--color-surface); border-radius: 8px; 
+            border: 1px solid #30363d; display: flex; align-items: center; 
+        }
+        .search-box input { border: none; background: none; color: var(--color-text-primary); outline: none; margin-left: 10px; width: 200px; }
+        
+        .profile-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background-color: var(--color-accent);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 18px;
+            font-weight: 700;
+            cursor: pointer;
+            color: var(--color-text-primary);
+            border: 2px solid var(--color-accent);
+            transition: opacity 0.2s;
+        }
+        .profile-avatar:hover { opacity: 0.8; }
+        
+        /* DASHBOARD GRID & CARDS (Existing styles) */
+        .grid-container { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; margin-bottom: 30px; }
+        .stat-card { background-color: var(--color-card); padding: 20px; border-radius: 10px; border: 1px solid #2d333b; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1); }
+        .stat-card h3 { font-size: 36px; margin-bottom: 5px; font-weight: 700; }
+        .stat-card p { color: var(--color-text-secondary); font-size: 14px; margin-bottom: 10px; }
+        .stat-card .change { font-size: 12px; font-weight: 500; padding: 3px 8px; border-radius: 4px; display: inline-block; }
+        .stat-card .positive { background-color: rgba(63, 185, 80, 0.2); color: var(--color-success); }
+        
+        /* === NEW DASHBOARD STYLES (Downtown Hub) === */
+
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 25px;
+        }
+
+        /* Left Column: Promo, Stats, Trainer, News */
+        .left-column {
+            display: flex;
+            flex-direction: column;
+            gap: 25px;
+        }
+
+        .promo-header-card {
+            background-color: var(--color-card);
+            border-radius: 10px;
+            position: relative;
+            overflow: hidden;
+            border: 1px solid #2d333b;
+        }
+        .promo-header-card .header-content {
+            padding: 30px;
+            position: relative;
+            z-index: 2;
+            /* Added placeholder image background gradient */
+            background: linear-gradient(to right, rgba(14, 20, 26, 0.8) 0%, rgba(14, 20, 26, 0.2) 100%);
+        }
+        .promo-header-card img {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            opacity: 0.4;
+            z-index: 1;
+        }
+        .promo-badges { margin-bottom: 10px; }
+        .badge { 
+            font-size: 11px; font-weight: 700; padding: 4px 8px; border-radius: 4px; display: inline-block; margin-right: 8px; 
+        }
+        .badge-premium { background-color: var(--color-accent); color: var(--color-text-primary); }
+        .badge-peak { background-color: var(--color-danger); color: var(--color-text-primary); }
+        .promo-title-hub { font-size: 36px; font-weight: 700; margin-bottom: 10px; }
+        .promo-text-hub { font-size: 16px; color: var(--color-text-secondary); margin-bottom: 20px; }
+        .promo-actions button {
+            padding: 10px 20px; border-radius: 6px; font-weight: 600; cursor: pointer; transition: background-color 0.2s;
+            margin-right: 15px; border: 1px solid var(--color-accent); background-color: transparent; color: var(--color-accent);
+        }
+        .promo-actions button:hover { background-color: rgba(0, 136, 255, 0.1); }
+        .promo-actions button.primary { background-color: var(--color-accent); color: var(--color-text-primary); border: none; }
+        .promo-actions button.primary:hover { background-color: var(--color-accent-dark); }
+
+
+        .live-stats-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        .live-stat-item {
+            background-color: var(--color-card);
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #2d333b;
+        }
+        .live-stat-item h3 { font-size: 20px; font-weight: 700; margin-top: 5px; }
+        .live-stat-item p { font-size: 12px; color: var(--color-text-secondary); margin-top: 3px; }
+        .live-stat-item i { font-size: 18px; margin-right: 8px; }
+        .stat-text-success { color: var(--color-success); }
+        .stat-text-warning { color: var(--color-warning); }
+        .stat-text-info { color: var(--color-info); }
+        .stat-text-danger { color: var(--color-danger); }
+
+        .trainer-spotlight, .news-announcements {
+            background-color: var(--color-card);
+            padding: 20px;
+            border-radius: 10px;
+            border: 1px solid #2d333b;
+        }
+        .section-header { 
+            display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;
+            font-size: 18px; font-weight: 600;
+        }
+        .trainer-list { 
+            display: flex; gap: 15px; overflow-x: auto; 
+            padding-bottom: 10px; /* space for scrollbar */
+        }
+        .trainer-card {
+            min-width: 200px; 
+            background-color: var(--color-surface); 
+            padding: 15px; 
+            border-radius: 8px; 
+            display: flex; 
+            align-items: center; 
+            justify-content: space-between;
+            border: 1px solid #2d333b;
+        }
+        .trainer-info { display: flex; align-items: center; }
+        .trainer-avatar { 
+            width: 45px; height: 45px; border-radius: 50%; 
+            background-color: var(--color-info); margin-right: 10px; 
+            display: flex; justify-content: center; align-items: center;
+            font-weight: 700; font-size: 18px;
+        }
+        .trainer-name { font-weight: 600; }
+        .trainer-spec { font-size: 12px; color: var(--color-text-secondary); }
+        .trainer-actions button {
+            background: none; border: none; color: var(--color-accent); 
+            font-size: 16px; cursor: pointer;
+        }
+
+        .news-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 15px;
+        }
+        .news-card {
+            height: 180px; 
+            border-radius: 8px; 
+            overflow: hidden; 
+            position: relative;
+            cursor: pointer;
+        }
+        .news-card img {
+            width: 100%; height: 100%; object-fit: cover; 
+            position: absolute; z-index: 1; opacity: 0.8;
+            transition: opacity 0.3s;
+        }
+        .news-card:hover img { opacity: 1.0; }
+        .news-content {
+            position: absolute; top: 0; left: 0; right: 0; bottom: 0; 
+            z-index: 2; padding: 15px; 
+            background: linear-gradient(to top, rgba(0, 0, 0, 0.8) 0%, rgba(0, 0, 0, 0) 100%);
+            display: flex; flex-direction: column; justify-content: flex-end;
+        }
+        .news-title { font-size: 16px; font-weight: 600; margin-bottom: 5px; }
+        .news-date { font-size: 12px; color: var(--color-text-secondary); }
+        .news-tag { 
+            font-size: 10px; font-weight: 700; padding: 3px 6px; border-radius: 3px; 
+            background-color: var(--color-purple); color: var(--color-text-primary); 
+            display: inline-block; margin-bottom: 5px;
+        }
+
+        .maintenance-card {
+            background-color: var(--color-surface);
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #2d333b;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+        .maintenance-card .tag { 
+            font-size: 11px; font-weight: 700; padding: 4px 8px; border-radius: 4px; 
+            background-color: var(--color-danger); color: var(--color-text-primary); 
+            display: inline-block; margin-bottom: 8px;
+        }
+        .maintenance-card h4 { font-size: 14px; font-weight: 600; }
+        .maintenance-card p { font-size: 12px; color: var(--color-text-secondary); margin-top: 5px; }
+
+        /* Right Column: Reputation, Hours */
+        .right-column {
+            display: flex;
+            flex-direction: column;
+            gap: 25px;
+        }
+
+        .reputation-card {
+            background-color: var(--color-card);
+            padding: 20px;
+            border-radius: 10px;
+            border: 1px solid #2d333b;
+        }
+        .reputation-header { 
+            display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 20px;
+        }
+        .reputation-header p { font-size: 14px; color: var(--color-text-secondary); }
+        .reputation-header a { font-size: 12px; color: var(--color-accent); text-decoration: none; font-weight: 500; }
+        
+        .rating-box { display: flex; align-items: center; margin-bottom: 15px; }
+        .main-rating { font-size: 48px; font-weight: 700; margin-right: 15px; }
+        .rating-summary h4 { font-size: 16px; color: var(--color-warning); }
+        .rating-stars { color: var(--color-warning); font-size: 18px; margin-bottom: 5px; }
+        .rating-reviews { font-size: 12px; color: var(--color-text-secondary); }
+
+        .rating-bar-row { 
+            display: flex; align-items: center; margin-bottom: 10px; 
+            font-size: 14px; 
+        }
+        .rating-bar-row span { width: 100px; color: var(--color-text-secondary); }
+        .bar-container { flex-grow: 1; height: 6px; background-color: var(--color-surface); border-radius: 3px; margin: 0 10px; }
+        .bar-fill { height: 100%; background-color: var(--color-accent); border-radius: 3px; }
+        .bar-container.cleanliness .bar-fill { background-color: var(--color-success); }
+        .bar-container.equipment .bar-fill { background-color: var(--color-info); }
+        .bar-container.staff .bar-fill { background-color: var(--color-warning); }
+
+        .hours-card-new { 
+            background-color: var(--color-card); 
+            padding: 20px; 
+            border-radius: 10px; 
+            border: 1px solid #2d333b;
+        }
+        .hours-card-new h4 { font-size: 18px; font-weight: 600; margin-bottom: 15px; display: flex; align-items: center;}
+        .hours-card-new .status { 
+            font-size: 11px; font-weight: 700; padding: 4px 8px; border-radius: 4px; 
+            background-color: var(--color-success); color: var(--color-text-primary); 
+            margin-left: 10px;
+        }
+        .hours-row-new { 
+            display: flex; justify-content: space-between; font-size: 14px; 
+            padding: 8px 0; border-bottom: 1px dashed #2d333b;
+        }
+        .hours-row-new:last-child { border-bottom: none; }
+        .hours-row-new .day { color: var(--color-text-secondary); }
+        .hours-row-new .time { font-weight: 500; }
+        .hours-row-new.today { background-color: var(--color-surface); padding: 8px; margin: -8px; border-radius: 6px; border-bottom: none; }
+        .hours-row-new.today .day, .hours-row-new.today .time { color: var(--color-text-primary); font-weight: 600; }
+        .holiday-note { 
+            font-size: 12px; color: var(--color-text-secondary); 
+            margin-top: 15px; padding-top: 10px; border-top: 1px solid #2d333b;
+        }
+
+        /* Facilities Live Status Section */
+        .facilities-status {
+            background-color: var(--color-card);
+            padding: 20px;
+            border-radius: 10px;
+            border: 1px solid #2d333b;
+            margin-top: 25px;
+        }
+        .status-header {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 15px;
+        }
+        .facility-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 0;
+            border-bottom: 1px solid #2d333b;
+        }
+        .facility-item:last-child { border-bottom: none; }
+        .facility-info { display: flex; align-items: center; }
+        .facility-info i { font-size: 16px; margin-right: 10px; color: var(--color-info); }
+        .facility-name { font-weight: 500; }
+        .facility-usage { 
+            font-size: 12px; 
+            padding: 3px 8px; 
+            border-radius: 4px; 
+            font-weight: 600;
+        }
+        .usage-low { background-color: rgba(63, 185, 80, 0.2); color: var(--color-success); }
+        .usage-med { background-color: rgba(255, 152, 0, 0.2); color: var(--color-warning); }
+        .usage-high { background-color: rgba(248, 81, 73, 0.2); color: var(--color-danger); }
+
+
+        /* GYM OVERVIEW STYLES (Existing styles kept for gym-details-view) */
+        .gym-overview-main { display: grid; grid-template-columns: 2fr 1fr; gap: 30px; }
+        
+        .overview-promo-card { background-color: var(--color-accent-dark); height: 250px; border-radius: 10px; padding: 30px; display: flex; flex-direction: column; justify-content: space-between; color: var(--color-text-primary); position: relative; overflow: hidden; }
+        .overview-promo-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: linear-gradient(to right, rgba(0, 0, 0, 0.6) 0%, rgba(0, 0, 0, 0.1) 100%); z-index: 1; }
+        .promo-content { z-index: 2; }
+        .promo-tag { background-color: #ffc107; color: #0d1117; font-size: 11px; padding: 4px 8px; border-radius: 4px; font-weight: 700; display: inline-block; margin-bottom: 10px; }
+        .promo-rating { font-size: 14px; margin-left: 5px; }
+        .promo-title { font-size: 32px; font-weight: 700; margin-bottom: 10px; }
+        .promo-text { font-size: 14px; opacity: 0.8; max-width: 80%; }
+        .promo-card .view-btn { background-color: rgba(255, 255, 255, 0.15); color: var(--color-text-primary); border: 1px solid rgba(255, 255, 255, 0.3); padding: 8px 15px; border-radius: 6px; font-weight: 600; cursor: pointer; transition: background-color 0.2s; margin-top: 20px; }
+        .promo-card .view-btn:hover { background-color: rgba(255, 255, 255, 0.25); }
+        .overview-stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; margin-top: 30px; }
+        .overview-stat-item { background-color: var(--color-card); padding: 15px; border-radius: 8px; border: 1px solid #2d333b; }
+        .overview-stat-item h3 { font-size: 24px; font-weight: 700; margin-bottom: 5px; }
+        .overview-stat-item p { font-size: 12px; color: var(--color-text-secondary); }
+        .overview-stat-item i { margin-right: 5px; color: var(--color-accent); }
+        .overview-stat-item .members { color: var(--color-warning); }
+        .overview-stat-item .new { color: var(--color-success); }
+        .overview-stat-item .schedule { font-size: 12px; color: var(--color-accent); cursor: pointer; margin-top: 5px; display: inline-block; }
+        .overview-section-title { font-size: 18px; font-weight: 600; margin-top: 30px; margin-bottom: 15px; padding-left: 10px; border-left: 5px solid var(--color-accent); }
+        .equipment-zone-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; }
+        .equipment-zone-item { background-color: var(--color-card); padding: 20px; border-radius: 10px; border: 1px solid #2d333b; position: relative; }
+        .equipment-zone-item h4 { font-size: 16px; font-weight: 600; margin-bottom: 5px; display: flex; align-items: center; }
+        .equipment-zone-item h4 i { margin-right: 8px; color: var(--color-warning); }
+        .equipment-zone-item .zone-tag { position: absolute; top: 20px; right: 20px; font-size: 10px; background-color: var(--color-surface); padding: 3px 6px; border-radius: 4px; color: var(--color-text-secondary); }
+        .equipment-zone-item p { font-size: 12px; color: var(--color-text-secondary); margin-bottom: 10px; }
+        .availability-bar { height: 8px; background-color: var(--color-surface); border-radius: 4px; margin-top: 10px; }
+        .availability-fill { height: 100%; border-radius: 4px; background-color: var(--color-success); }
+        .amenities-icons-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 15px; margin-top: 15px; }
+        .amenity-icon-item { background-color: var(--color-card); padding: 15px 10px; border-radius: 8px; text-align: center; border: 1px solid #2d333b; cursor: pointer; }
+        .amenity-icon-item i { font-size: 24px; color: var(--color-accent); margin-bottom: 5px; }
+        .amenity-icon-item p { font-size: 12px; }
+        .right-column-card { background-color: var(--color-card); padding: 25px; border-radius: 10px; border: 1px solid #2d333b; margin-bottom: 20px; }
+        .hours-card { background-color: var(--color-accent-dark); color: var(--color-text-primary); padding: 25px; border-radius: 10px; margin-bottom: 20px; }
+        .hours-status { background-color: var(--color-accent); font-size: 12px; padding: 5px 10px; border-radius: 4px; font-weight: 600; display: inline-block; margin-bottom: 15px; }
+        .hours-time { font-size: 32px; font-weight: 700; margin-bottom: 15px; }
+        .hours-row { display: flex; justify-content: space-between; font-size: 14px; padding: 5px 0; opacity: 0.9; }
+        .location-card h4 { font-size: 16px; margin-bottom: 10px; }
+        .location-card p { font-size: 14px; color: var(--color-text-secondary); margin-bottom: 15px; }
+        .location-actions button { padding: 8px 15px; border-radius: 6px; font-size: 14px; margin-right: 10px; background-color: var(--color-surface); color: var(--color-text-primary); border: 1px solid #30363d; cursor: pointer; }
+        .quick-contact h4 { font-size: 16px; margin-bottom: 15px; }
+        .contact-detail-new { margin-bottom: 10px; }
+        .contact-detail-new i { color: var(--color-accent); margin-right: 10px; width: 15px; }
+        .contact-detail-new .label { font-size: 12px; color: var(--color-text-secondary); display: block;}
+        .contact-detail-new .value { font-size: 14px; font-weight: 500; }
+
+
+        /* PROFILE VIEW STYLES (Existing styles kept for profile-view) */
+        .profile-container { 
+            display: grid; 
+            grid-template-columns: 2fr 1fr; 
+            gap: 30px; 
+            align-items: flex-start;
+        }
+        .profile-header {
+            display: flex;
+            align-items: center;
+            background-color: var(--color-surface);
+            padding: 25px;
+            border-radius: 10px;
+            border: 1px solid #2d333b;
+            margin-bottom: 30px;
+        }
+        .profile-header .avatar {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background-color: var(--color-accent);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 32px;
+            font-weight: 700;
+            color: var(--color-text-primary);
+            margin-right: 25px;
+            position: relative;
+        }
+        .profile-header .info h1 {
+            font-size: 28px;
+            margin-bottom: 5px;
+        }
+        .profile-header .info p {
+            color: var(--color-text-secondary);
+            font-size: 14px;
+            margin-bottom: 10px;
+        }
+        .profile-header .info .status-tag {
+            background-color: var(--color-success);
+            color: var(--color-text-primary);
+            font-size: 10px;
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-weight: 600;
+            margin-left: 10px;
+        }
+        .edit-profile-btn, .save-profile-btn {
+            background-color: var(--color-card);
+            color: var(--color-accent);
+            border: 1px solid var(--color-accent);
+            padding: 8px 15px;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            margin-left: auto;
+        }
+        .edit-profile-btn:hover { background-color: rgba(0, 136, 255, 0.1); }
+        .save-profile-btn { 
+            background-color: var(--color-accent); 
+            color: var(--color-text-primary); 
+            margin-left: 10px;
+        }
+        .save-profile-btn:hover { background-color: var(--color-accent-dark); }
+
+        .profile-stats-grid { 
+            display: grid; 
+            grid-template-columns: repeat(3, 1fr); 
+            gap: 20px; 
+            margin-bottom: 30px;
+        }
+        .profile-stat-card {
+            background-color: var(--color-card);
+            padding: 20px;
+            border-radius: 10px;
+            border: 1px solid #2d333b;
+            text-align: center;
+        }
+        .profile-stat-card i { font-size: 20px; color: var(--color-accent); margin-bottom: 10px;}
+        .profile-stat-card h3 { font-size: 28px; font-weight: 700; }
+        .profile-stat-card p { font-size: 12px; color: var(--color-text-secondary); }
+        
+        .profile-section-card {
+            background-color: var(--color-card);
+            padding: 25px;
+            border-radius: 10px;
+            border: 1px solid #2d333b;
+            margin-bottom: 20px;
+        }
+        .profile-section-card h4 {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+        }
+        .profile-section-card h4 i { color: var(--color-accent); margin-right: 10px; }
+
+        .form-group { margin-bottom: 15px; }
+        .form-group label {
+            display: block;
+            font-size: 12px;
+            color: var(--color-text-secondary);
+            margin-bottom: 5px;
+            font-weight: 500;
+        }
+        .form-group input, .form-group textarea, .form-group select {
+            width: 100%;
+            padding: 10px;
+            background-color: var(--color-surface);
+            border: 1px solid #30363d;
+            border-radius: 6px;
+            color: var(--color-text-primary);
+            font-size: 14px;
+            outline: none;
+        }
+        .form-group input:focus, .form-group textarea:focus, .form-group select:focus {
+            border-color: var(--color-accent);
+        }
+        .form-group textarea { resize: vertical; min-height: 80px; }
+
+        .profile-tags-container { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+        .profile-tag { 
+            background-color: var(--color-accent); 
+            color: var(--color-text-primary); 
+            padding: 5px 10px; 
+            border-radius: 4px; 
+            font-size: 12px; 
+            font-weight: 600;
+        }
+        .profile-tag.secondary { 
+            background-color: var(--color-surface); 
+            color: var(--color-text-secondary); 
+            border: 1px solid #30363d;
+        }
+        
+        /* Membership Status Card */
+        .membership-status-card {
+            background-color: var(--color-card);
+            padding: 25px;
+            border-radius: 10px;
+            border: 1px solid var(--color-success);
+        }
+        .membership-status-card h4 {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 15px;
+            color: var(--color-success);
+        }
+        .membership-status-card .status {
+            background-color: var(--color-success);
+            color: var(--color-text-primary);
+            font-size: 11px;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-weight: 700;
+            margin-left: 10px;
+        }
+        .membership-status-detail {
+            display: flex;
+            justify-content: space-between;
+            font-size: 14px;
+            padding: 8px 0;
+            border-bottom: 1px dashed #2d333b;
+        }
+        .membership-status-detail:last-of-type { border-bottom: none; }
+        .membership-status-detail .label { color: var(--color-text-secondary); }
+        .membership-status-detail .value { font-weight: 500; }
+        .manage-sub-btn {
+            width: 100%;
+            padding: 10px;
+            background: none;
+            border: 1px solid var(--color-accent);
+            color: var(--color-accent);
+            border-radius: 6px;
+            margin-top: 20px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        .manage-sub-btn:hover { background-color: rgba(0, 136, 255, 0.1); }
+
+
+        /* SEARCH RECORDS STYLES (Existing styles kept for search-records-view) */
+        .search-records-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; }
+        .search-input-group { 
+            display: flex; align-items: center; 
+            background-color: var(--color-card); padding: 10px 15px; border-radius: 8px; 
+            border: 1px solid #30363d; width: 60%; max-width: 500px;
+        }
+        .search-input-group input { border: none; background: none; color: var(--color-text-primary); outline: none; margin-left: 10px; width: 100%; }
+        .export-btn { background-color: var(--color-accent); color: var(--color-text-primary); padding: 10px 20px; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; transition: background-color 0.2s; }
+        .export-btn:hover { background-color: var(--color-accent-dark); }
+        .filter-row { display: flex; gap: 20px; margin-bottom: 20px; flex-wrap: wrap; }
+        .filter-dropdown { position: relative; display: flex; align-items: center; }
+        .filter-dropdown select { background-color: var(--color-card); color: var(--color-text-primary); padding: 10px 30px 10px 15px; border: 1px solid #30363d; border-radius: 6px; appearance: none; cursor: pointer; min-width: 150px; }
+        .filter-dropdown i { position: absolute; right: 10px; color: var(--color-text-secondary); pointer-events: none; }
+        .filter-applied { font-size: 14px; color: var(--color-text-secondary); margin-bottom: 15px; display: flex; align-items: center; justify-content: space-between;}
+        .applied-tag { background-color: var(--color-accent); color: var(--color-text-primary); padding: 4px 8px; border-radius: 4px; margin-left: 10px; cursor: pointer; font-weight: 500; }
+        .applied-tag i { margin-left: 5px; font-size: 10px; }
+        .records-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+        .records-table th, .records-table td { padding: 15px; text-align: left; border-bottom: 1px solid #2d333b; }
+        .records-table th { color: var(--color-text-secondary); font-weight: 600; text-transform: uppercase; font-size: 11px; }
+        .records-table tbody tr:hover { background-color: var(--color-card); }
+        .activity-details { display: flex; align-items: center; }
+        .activity-details .title { font-weight: 600; display: block; }
+        .activity-details .meta { font-size: 12px; color: var(--color-text-secondary); }
+        .category-tag { font-size: 12px; padding: 5px 10px; border-radius: 4px; font-weight: 600; display: inline-block; }
+        .tag-workout { background-color: rgba(0, 136, 255, 0.2); color: var(--color-accent); }
+        .tag-payment { background-color: rgba(255, 152, 0, 0.2); color: var(--color-warning); }
+        .tag-class { background-color: rgba(156, 39, 176, 0.2); color: var(--color-purple); }
+        .tag-purchase { background-color: rgba(63, 185, 80, 0.2); color: var(--color-success); }
+        .status-completed { color: var(--color-success); font-weight: 600; }
+        .status-paid { color: var(--color-warning); font-weight: 600; }
+        .status-attended { color: var(--color-info); font-weight: 600; }
+        .status-no-show { color: var(--color-danger); font-weight: 600; }
+
+        /* MEMBERSHIP STYLES (Existing styles kept for membership-view) */
+        .membership-header-promo {
+            background-image: url('placeholder-gym-image.jpg'); 
+            background-size: cover;
+            background-position: center;
+            padding: 50px 30px;
+            border-radius: 10px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+        .membership-header-promo::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.6);
+            z-index: 1;
+        }
+        .promo-content-membership { z-index: 2; position: relative; }
+        .promo-title-membership { font-size: 40px; font-weight: 700; margin-bottom: 10px; }
+        .promo-text-membership { font-size: 16px; margin-bottom: 30px; color: rgba(255, 255, 255, 0.8); }
+        .view-plans-btn { background-color: var(--color-accent); color: var(--color-text-primary); padding: 12px 25px; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; transition: background-color 0.2s; }
+        .view-plans-btn:hover { background-color: var(--color-accent-dark); }
+        
+        .billing-cycle-selector { 
+            display: flex; 
+            justify-content: center; 
+            margin-top: 20px; 
+            margin-bottom: 40px;
+            font-size: 14px;
+        }
+        .billing-cycle-selector button {
+            background-color: var(--color-surface);
+            color: var(--color-text-primary);
+            padding: 10px 20px;
+            border: none;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        .billing-cycle-selector button:first-child { border-radius: 6px 0 0 6px; }
+        .billing-cycle-selector button:last-child { border-radius: 0 6px 6px 0; }
+        .billing-cycle-selector button.active { background-color: var(--color-accent); }
+        .billing-cycle-selector .save-tag { 
+            background-color: var(--color-success); 
+            color: var(--color-text-primary); 
+            padding: 2px 6px; 
+            border-radius: 4px; 
+            font-size: 10px; 
+            margin-left: 5px;
+        }
+
+        .membership-card-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-bottom: 60px;
+        }
+        .plan-card {
+            background-color: var(--color-card);
+            padding: 30px;
+            border-radius: 10px;
+            border: 1px solid #2d333b;
+            text-align: center;
+            position: relative;
+        }
+        .plan-card.best-value {
+            border-color: var(--color-accent);
+            background-color: var(--color-surface);
+        }
+        .plan-card h3 { font-size: 24px; margin-bottom: 5px; }
+        .plan-card p.tagline { font-size: 14px; color: var(--color-text-secondary); margin-bottom: 20px; }
+        .plan-card .price { font-size: 48px; font-weight: 700; color: var(--color-accent); margin-bottom: 30px; }
+        .plan-card .price small { font-size: 18px; font-weight: 500; color: var(--color-text-secondary); }
+        .plan-card .feature-list { list-style: none; text-align: left; margin-bottom: 40px; }
+        .plan-card .feature-list li { 
+            display: flex; 
+            align-items: center; 
+            margin-bottom: 15px; 
+            font-size: 15px;
+        }
+        .plan-card .feature-list i { 
+            width: 20px; 
+            margin-right: 10px;
+        }
+        .plan-card .feature-list .check { color: var(--color-success); }
+        .plan-card .feature-list .times { color: var(--color-danger); }
+        .plan-card .select-btn {
+            width: 100%;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        .plan-card:not(.best-value) .select-btn {
+            background-color: var(--color-card);
+            color: var(--color-text-primary);
+            border: 1px solid var(--color-accent);
+        }
+        .plan-card.best-value .select-btn {
+            background-color: var(--color-accent);
+            color: var(--color-text-primary);
+        }
+        .plan-card .select-btn:hover { opacity: 0.9; }
+
+        .faq-section h2 { text-align: center; margin-bottom: 30px; font-size: 24px; }
+        .faq-item {
+            background-color: var(--color-card);
+            padding: 15px 20px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            cursor: pointer;
+            border: 1px solid #2d333b;
+        }
+        .faq-question { 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+            font-weight: 600;
+            font-size: 15px;
+        }
+        .faq-question i { 
+            color: var(--color-accent); 
+            transition: transform 0.2s;
+        }
+        .faq-answer { 
+            padding-top: 10px; 
+            font-size: 14px; 
+            color: var(--color-text-secondary); 
+            display: none; 
+        }
+        .faq-item.open .faq-answer { display: block; }
+        .faq-item.open .faq-question i { transform: rotate(180deg); }
+        
+        .contact-support-footer {
+            text-align: center;
+            margin-top: 40px;
+            padding: 30px 0;
+            border-top: 1px solid #2d333b;
+        }
+        .contact-support-footer button {
+            background-color: var(--color-accent);
+            color: var(--color-text-primary);
+            padding: 10px 25px;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        .contact-support-footer button:hover { background-color: var(--color-accent-dark); }
+        
+
+        /* Responsive adjustments */
+        @media (max-width: 1200px) {
+            .gym-overview-main, .dashboard-grid { grid-template-columns: 1fr; }
+            .overview-stats-grid, .live-stats-grid { grid-template-columns: repeat(2, 1fr); }
+            .news-grid { grid-template-columns: 1fr; }
+            .equipment-zone-grid, .amenities-icons-grid { grid-template-columns: repeat(3, 1fr); }
+            .grid-container { grid-template-columns: 1fr; } 
+            .planner-section { grid-template-columns: 1fr; }
+            .search-input-group { width: 100%; max-width: none; }
+            .search-records-header { flex-direction: column; align-items: stretch; }
+            .export-btn { margin-top: 15px; }
+            .filter-row { display: grid; grid-template-columns: repeat(3, 1fr); }
+            /* NEW */
+            .profile-container { grid-template-columns: 1fr; }
+            .profile-stats-grid { grid-template-columns: repeat(2, 1fr); }
+            .profile-header { flex-wrap: wrap; }
+            .profile-header .info { margin-bottom: 15px; }
+            .edit-profile-btn, .save-profile-btn { margin-left: 0; margin-top: 10px; }
+        }
+        @media (max-width: 768px) {
+            .overview-stats-grid, .live-stats-grid { grid-template-columns: 1fr; }
+            .equipment-zone-grid, .amenities-icons-grid { grid-template-columns: repeat(2, 1fr); }
+            .grid-container { grid-template-columns: 1fr; }
+            .filter-row { grid-template-columns: 1fr; }
+            /* Mobile table view for records-table */
+            .records-table, .records-table thead, .records-table tbody, .records-table th, .records-table td, .records-table tr { display: block; }
+            .records-table thead tr { position: absolute; top: -9999px; left: -9999px; }
+            .records-table td { border: none; position: relative; padding-left: 50%; text-align: right; font-size: 12px; }
+            .records-table td:before { position: absolute; top: 6px; left: 6px; width: 45%; padding-right: 10px; white-space: nowrap; text-align: left; font-weight: 600; color: var(--color-text-secondary); text-transform: uppercase; font-size: 11px; }
+            .records-table td:nth-of-type(1):before { content: "Date"; }
+            .records-table td:nth-of-type(2):before { content: "Activity / Item"; }
+            .records-table td:nth-of-type(3):before { content: "Category"; }
+            .records-table td:nth-of-type(4):before { content: "Amount / Duration"; }
+            .records-table td:nth-of-type(5):before { content: "Status"; }
+            .records-table td:nth-of-type(6) { text-align: left; padding-left: 15px; } 
+
+            /* NEW */
+            .profile-stats-grid { grid-template-columns: 1fr; }
+        }
+
+        /* HIDE CONTENT BEFORE LOGIN */
+        #loading { padding: 50px; text-align: center; color: var(--color-accent); font-size: 18px; }
+    </style>
+</head>
+<body>
+    <div id="loading">Loading...</div>
+
+    <div id="content" class="dashboard-wrapper" style="display:none">
+        
+        <div class="sidebar">
+            <div>
+                <div class="logo">Xpose Fitness Hub</div>
+                <a href="#" class="nav-link active" id="nav-dashboard" onclick="switchView('dashboard')"><i class="fas fa-chart-line"></i> Dashboard</a>
+                <a href="#" class="nav-link" id="nav-membership" onclick="switchView('membership')"><i class="fas fa-users"></i> Membership</a>
+                <a href="#" class="nav-link" id="nav-gym-details" onclick="switchView('gym-details')"><i class="fas fa-info-circle"></i> View GYM Details & facilities</a>
+                <a href="#" class="nav-link" id="nav-search-records" onclick="switchView('search-records')"><i class="fas fa-search"></i> Search records</a>
+            </div>
+            <div class="logout-section">
+                <button class="logout-btn" onclick="logout()">
+                    <i class="fas fa-sign-out-alt"></i> Logout
+                </button>
+            </div>
+        </div>
+
+        <div class="main-content">
+            
+            <div id="dashboard-view">
+                <div class="header">
+                    <h2 class="welcome-title">Welcome back, <span id="username">Manoj</span></h2>
+                    
+                    <div class="header-utilities">
+                        <div class="search-box">
+                            <i class="fas fa-search" style="color: var(--color-text-secondary);"></i>
+                            <input type="text" placeholder="Search">
+                        </div>
+                        <div class="profile-avatar" onclick="switchView('profile')">M</div> 
+                    </div>
+                </div>
+
+                <div class="dashboard-grid">
+                    <div class="left-column">
+                        
+                        <div class="promo-header-card">
+                            <img src="placeholder-gym-image-3.jpg" alt="Gym Interior" style="object-position: center 30%;">
+                            <div class="header-content">
+                                <div class="promo-badges">
+                                    <span class="badge badge-premium">PREMIUM BRANCH</span>
+                                    <span class="badge badge-peak"><i class="fas fa-chart-line"></i> PEAK HOURS</span>
+                                </div>
+                                <h1 class="promo-title-hub">Downtown Hub</h1>
+                                <p class="promo-text-hub">Experience the future of fitness with AI-driven equipment and world-class trainers. Open 24/7 for premium members.</p>
+                                <div class="promo-actions">
+                                    <button class="primary" onclick="switchView('gym-details')"><i class="fas fa-info-circle"></i> View Details</button>
+                                    <button onclick="switchView('profile')"><i class="fas fa-user-edit"></i> Edit Profile</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="live-stats-grid">
+                            <div class="live-stat-item">
+                                <p style="display: flex; align-items: center;"><i class="fas fa-users stat-text-info"></i> ACTIVE MEMBERS</p>
+                                <h3>142</h3>
+                                <p class="stat-text-danger">~12% <i class="fas fa-arrow-down"></i></p>
+                            </div>
+                            <div class="live-stat-item">
+                                <p style="display: flex; align-items: center;"><i class="fas fa-dumbbell stat-text-purple"></i> EQUIPMENT STATUS</p>
+                                <h3>98%</h3>
+                                <p class="stat-text-success">Operational</p>
+                            </div>
+                            <div class="live-stat-item">
+                                <p style="display: flex; align-items: center;"><i class="fas fa-calendar-alt stat-text-warning"></i> TODAY'S CLASSES</p>
+                                <h3>12</h3>
+                                <p class="stat-text-secondary">Remaining: 4</p>
+                            </div>
+                            <div class="live-stat-item">
+                                <p style="display: flex; align-items: center;"><i class="fas fa-leaf stat-text-success"></i> AIR QUALITY</p>
+                                <h3>Good</h3>
+                                <p class="stat-text-success">AQI 45</p>
+                            </div>
+                        </div>
+
+                        <div class="trainer-spotlight">
+                            <div class="section-header">
+                                <span>Trainer Spotlight</span>
+                                <div style="font-size: 16px; color: var(--color-text-secondary);">
+                                    <i class="fas fa-chevron-left" style="margin-right: 15px; cursor: pointer;"></i>
+                                    <i class="fas fa-chevron-right" style="cursor: pointer;"></i>
+                                </div>
+                            </div>
+                            <div class="trainer-list">
+                                <div class="trainer-card">
+                                    <div class="trainer-info">
+                                        <div class="trainer-avatar" style="background-color: var(--color-info);">MJ</div>
+                                        <div>
+                                            <span class="trainer-name">Marcus Johnson</span>
+                                            <span class="trainer-spec">High Intensity Interval</span>
+                                            <span class="trainer-spec" style="display: block;"><i class="fas fa-star" style="color: var(--color-warning);"></i> 4.9 • 5 slots open today</span>
+                                        </div>
+                                    </div>
+                                    <button onclick="alert('Booking Marcus Johnson')"><i class="fas fa-calendar-plus"></i></button>
+                                </div>
+                                <div class="trainer-card">
+                                    <div class="trainer-info">
+                                        <div class="trainer-avatar" style="background-color: var(--color-purple);">ER</div>
+                                        <div>
+                                            <span class="trainer-name">Elena Rodriguez</span>
+                                            <span class="trainer-spec">Yoga & Pilates</span>
+                                            <span class="trainer-spec" style="display: block;"><i class="fas fa-star" style="color: var(--color-warning);"></i> 5.0 • PT Full today</span>
+                                        </div>
+                                    </div>
+                                    <button onclick="alert('Viewing Elena Rodriguez schedule')"><i class="fas fa-calendar-alt"></i></button>
+                                </div>
+                                <div class="trainer-card">
+                                    <div class="trainer-info">
+                                        <div class="trainer-avatar" style="background-color: var(--color-success);">SC</div>
+                                        <div>
+                                            <span class="trainer-name">Suraj Chandra</span>
+                                            <span class="trainer-spec">Strength & Conditioning</span>
+                                            <span class="trainer-spec" style="display: block;"><i class="fas fa-star" style="color: var(--color-warning);"></i> 4.8 • 3 slots open today</span>
+                                        </div>
+                                    </div>
+                                    <button onclick="alert('Booking Suraj Chandra')"><i class="fas fa-calendar-plus"></i></button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="news-announcements">
+                            <div class="section-header">
+                                <span>News & Announcements</span>
+                            </div>
+                            <div class="news-grid">
+                                <div class="news-card" onclick="alert('Viewing Summer Body Challenge event.')">
+                                    <img src="placeholder-gym-image-2.jpg" alt="Summer Body Challenge" style="object-position: center; opacity: 0.8;">
+                                    <div class="news-content">
+                                        <span class="news-tag">UPCOMING EVENT</span>
+                                        <h4 class="news-title">Summer Body Challenge '24</h4>
+                                        <p class="news-date">Join our signature 6-week intensive program designed to transform your fitness. Registration closes this Sunday.</p>
+                                    </div>
+                                </div>
+                                <div class="maintenance-card" onclick="alert('Viewing Maintenance details.')">
+                                    <div class="tag">MAINTENANCE</div>
+                                    <h4>Cardio Zone A will be closed for upgrades</h4>
+                                    <p>June 12th, 10:00 AM - 2:00 PM</p>
+                                    <p style="margin-top: 10px; font-weight: 500; color: var(--color-danger);">Plan your workout accordingly.</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="facilities-status">
+                            <div class="status-header">Facilities Live Status</div>
+                            <div class="facility-list">
+                                <div class="facility-item">
+                                    <div class="facility-info">
+                                        <i class="fas fa-locker"></i>
+                                        <span class="facility-name">Digital Lockers</span>
+                                    </div>
+                                    <span class="facility-usage usage-low">Low Usage</span>
+                                </div>
+                                <div class="facility-item">
+                                    <div class="facility-info">
+                                        <i class="fas fa-shower" style="color: var(--color-success);"></i>
+                                        <span class="facility-name">Showers & Changing Rooms</span>
+                                    </div>
+                                    <span class="facility-usage usage-med">Medium Usage</span>
+                                </div>
+                                <div class="facility-item">
+                                    <div class="facility-info">
+                                        <i class="fas fa-hot-tub" style="color: var(--color-purple);"></i>
+                                        <span class="facility-name">Sauna / Steam Room</span>
+                                    </div>
+                                    <span class="facility-usage usage-high">High Usage</span>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <div class="right-column">
+                        
+                        <div class="reputation-card">
+                            <div class="reputation-header">
+                                <p>Reputation <br>Based on member feedback</p>
+                                <a href="#" onclick="alert('See all reviews.')">See all reviews <i class="fas fa-chevron-right"></i></a>
+                            </div>
+
+                            <div class="rating-box">
+                                <span class="main-rating">4.9</span>
+                                <div class="rating-summary">
+                                    <div class="rating-stars">
+                                        <i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star-half-alt"></i>
+                                    </div>
+                                    <h4>"Excellent" Rating</h4>
+                                    <p class="rating-reviews">1,204 Verified Reviews</p>
+                                </div>
+                            </div>
+                            
+                            <div class="rating-bar-row">
+                                <span>Cleanliness</span>
+                                <div class="bar-container cleanliness">
+                                    <div class="bar-fill" style="width: 98%;"></div>
+                                </div>
+                                5.0
+                            </div>
+                            <div class="rating-bar-row">
+                                <span>Equipment</span>
+                                <div class="bar-container equipment">
+                                    <div class="bar-fill" style="width: 96%;"></div>
+                                </div>
+                                4.8
+                            </div>
+                            <div class="rating-bar-row">
+                                <span>Staff</span>
+                                <div class="bar-container staff">
+                                    <div class="bar-fill" style="width: 98%;"></div>
+                                </div>
+                                4.9
+                            </div>
+                        </div>
+
+                        <div class="hours-card-new">
+                            <h4><i class="fas fa-clock"></i> Hours <span class="status">OPEN NOW</span></h4>
+                            
+                            <div class="hours-row-new today">
+                                <span class="day">Monday (Today)</span>
+                                <span class="time">05:00 - 23:00</span>
+                            </div>
+                            <div class="hours-row-new">
+                                <span class="day">Tuesday</span>
+                                <span class="time">05:00 - 23:00</span>
+                            </div>
+                            <div class="hours-row-new">
+                                <span class="day">Wednesday</span>
+                                <span class="time">05:00 - 23:00</span>
+                            </div>
+                            <div class="hours-row-new">
+                                <span class="day">Thursday</span>
+                                <span class="time">05:00 - 23:00</span>
+                            </div>
+                            <div class="hours-row-new">
+                                <span class="day">Friday</span>
+                                <span class="time">05:00 - 22:00</span>
+                            </div>
+                            <div class="hours-row-new">
+                                <span class="day">Sat - Sun</span>
+                                <span class="time">07:00 - 20:00</span>
+                            </div>
+                            <p class="holiday-note">
+                                <i class="fas fa-info-circle"></i> Holiday hours may apply on upcoming National Day (July 4th).
+                            </p>
+                        </div>
+                        
+                    </div>
+                </div>
+                </div>
+
+            <div id="profile-view" style="display:none;">
+                <div class="profile-header">
+                    <div class="avatar" id="profile-avatar-large">M</div>
+                    <div class="info">
+                        <h1 id="profile-name">Manoj Kumar <span class="status-tag">ACTIVE</span></h1>
+                        <p>ID: <span id="profile-member-id">MEM-YM001</span> • <span id="profile-plan-name">Standard Member</span></p>
+                    </div>
+                    <button class="edit-profile-btn" id="edit-profile-btn" onclick="toggleEditMode(true)">
+                        <i class="fas fa-edit"></i> Edit Profile
+                    </button>
+                    <button class="save-profile-btn" id="save-profile-btn" style="display:none;" onclick="saveProfile()">
+                        <i class="fas fa-save"></i> Save Changes
+                    </button>
+                </div>
+
+                <div class="profile-container">
+                    <div>
+                        <div class="profile-stats-grid">
+                            <div class="profile-stat-card">
+                                <i class="fas fa-calendar-check"></i>
+                                <h3 id="stat-workouts">16</h3>
+                                <p>Workouts Completed</p>
+                            </div>
+                            <div class="profile-stat-card">
+                                <i class="fas fa-star" style="color: #ffc107;"></i>
+                                <h3 id="stat-score">4.9</h3>
+                                <p>Attendance Score</p>
+                            </div>
+                            <div class="profile-stat-card">
+                                <i class="fas fa-calendar-alt"></i>
+                                <h3 id="stat-membership-age">5 <small>Mo</small></h3>
+                                <p>Membership Age</p>
+                            </div>
+                        </div>
+
+                        <div class="profile-section-card">
+                            <h4><i class="fas fa-dumbbell"></i> Workout History (Last 3)</h4>
+                            <div id="workout-history-list">
+                                </div>
+                            <button class="manage-routines-btn" onclick="switchView('search-records')">View All History</button>
+                        </div>
+
+                        <div class="profile-section-card">
+                            <h4><i class="fas fa-user-tag"></i> Bio & Goals</h4>
+                            <div class="form-group">
+                                <label for="bio-textarea">Bio</label>
+                                <textarea id="bio-textarea" rows="4" readonly>Dedicated member committed to achieving personal fitness goals. Focused on consistency and progress in strength and endurance training.</textarea>
+                            </div>
+                            <label style="font-size: 12px; color: var(--color-text-secondary);">Focus Areas</label>
+                            <div class="profile-tags-container" id="focus-tags">
+                                <span class="profile-tag">Weight Loss</span>
+                                <span class="profile-tag">Strength</span>
+                                <span class="profile-tag">Cardio</span>
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <div>
+                        <div class="membership-status-card">
+                            <h4>
+                                Current Plan: <span id="current-plan-name">Premium Access</span>
+                                <span class="status">ACTIVE</span>
+                            </h4>
+                            <div class="membership-status-detail">
+                                <span class="label">Status</span>
+                                <span class="value" style="color: var(--color-success);">Active</span>
+                            </div>
+                            <div class="membership-status-detail">
+                                <span class="label">Start Date</span>
+                                <span class="value" id="plan-start-date">Jan 01, 2025</span>
+                            </div>
+                            <div class="membership-status-detail">
+                                <span class="label">Renewal</span>
+                                <span class="value" id="plan-renewal-date">Feb 01, 2025</span>
+                            </div>
+                            <div class="membership-status-detail">
+                                <span class="label">Fee</span>
+                                <span class="value" id="plan-fee">₹4,999<small>/mo</small></span>
+                            </div>
+                            <button class="manage-sub-btn" onclick="switchView('membership')">MANAGE SUBSCRIPTION</button>
+                        </div>
+                        
+                        <div class="profile-section-card">
+                            <h4><i class="fas fa-phone-alt"></i> Contact Details</h4>
+                            <div class="form-group">
+                                <label for="email-input">Email Address</label>
+                                <input type="email" id="email-input" value="manoj.kumar@example.com" readonly>
+                            </div>
+                            <div class="form-group">
+                                <label for="phone-input">Phone</label>
+                                <input type="tel" id="phone-input" value="+91 98765 43210" readonly>
+                            </div>
+                            <div class="form-group">
+                                <label for="address-input">Address</label>
+                                <input type="text" id="address-input" value="Mumbai, India" readonly>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+            
+            <div id="gym-details-view" style="display:none;">
+                
+                <div class="gym-overview-main">
+                    
+                    <div>
+                        <div class="overview-promo-card">
+                            <div class="promo-content">
+                                <div class="promo-header">
+                                    <span class="promo-tag">PREMIUM BRANCH</span>
+                                    <span class="promo-rating"><i class="fas fa-star" style="color: #ffc107;"></i> 4.9</span>
+                                </div>
+                                <h1 class="promo-title">Xpose Fitness Hub</h1>
+                                <p class="promo-text">Your premier destination for wellness. Experience state-of-the-art equipment and world-class amenities in the heart of the city.</p>
+                                <button class="view-btn" onclick="alert('Viewing gallery.')">View Gallery</button>
+                            </div>
+                        </div>
+
+                        <div class="overview-stats-grid">
+                            <div class="overview-stat-item">
+                                <p><i class="fas fa-ruler-combined"></i> TOTAL AREA</p>
+                                <h3>12,000 <small style="font-size: 14px; color: var(--color-text-secondary);">sq ft</small></h3>
+                            </div>
+                            <div class="overview-stat-item">
+                                <p><i class="fas fa-users members"></i> ACTIVE NOW</p>
+                                <h3>42 <small class="members">members</small></h3>
+                            </div>
+                            <div class="overview-stat-item">
+                                <p><i class="fas fa-dumbbell"></i> EQUIPMENT</p>
+                                <h3>85+ <small class="new"><i class="fas fa-plus"></i> 5 New</small></h3>
+                            </div>
+                            <div class="overview-stat-item">
+                                <p><i class="fas fa-calendar-check"></i> CLASSES TODAY</p>
+                                <h3>12</h3>
+                                <div class="schedule" onclick="alert('Viewing class schedule.')">View Schedule <i class="fas fa-chevron-right"></i></div>
+                            </div>
+                        </div>
+
+                        <h2 class="overview-section-title">Available Equipment</h2>
+                        <div class="equipment-zone-grid">
+                            <div class="equipment-zone-item">
+                                <span class="zone-tag">ZONE A</span>
+                                <h4><i class="fas fa-running"></i> Cardio Zone</h4>
+                                <p>Treadmills, Ellipticals, Rowers & Stair Climbers</p>
+                                <p style="font-size: 12px;">Availability: <span style="font-weight: 600;">85%</span></p>
+                                <div class="availability-bar"><div class="availability-fill" style="width: 85%; background-color: var(--color-success);"></div></div>
+                            </div>
+                            <div class="equipment-zone-item">
+                                <span class="zone-tag">ZONE B</span>
+                                <h4><i class="fas fa-weight-hanging" style="color: #03a9f4;"></i> Strength Area</h4>
+                                <p>Free Weights, Power Racks, Machines & Cables</p>
+                                <p style="font-size: 12px;">Availability: <span style="font-weight: 600; color: var(--color-warning);">60%</span></p>
+                                <div class="availability-bar"><div class="availability-fill" style="width: 60%; background-color: var(--color-warning);"></div></div>
+                            </div>
+                            <div class="equipment-zone-item">
+                                <span class="zone-tag">ZONE C</span>
+                                <h4><i class="fas fa-child" style="color: #4caf50;"></i> Functional Studio</h4>
+                                <p>TRX, Kettlebells, Plyo Boxes, Yoga Mats</p>
+                                <p style="font-size: 12px;">Availability: <span style="font-weight: 600;">90%</span></p>
+                                <div class="availability-bar"><div class="availability-fill" style="width: 90%; background-color: var(--color-success);"></div></div>
+                            </div>
+                        </div>
+
+                        <h2 class="overview-section-title">Amenities & Facilities</h2>
+                        <div class="amenities-icons-grid">
+                            <div class="amenity-icon-item"><i class="fas fa-wifi"></i><p>High-Speed WIFI</p></div>
+                            <div class="amenity-icon-item"><i class="fas fa-shower"></i><p>Luxury Showers</p></div>
+                            <div class="amenity-icon-item"><i class="fas fa-fingerprint"></i><p>Digital Lockers</p></div>
+                            <div class="amenity-icon-item"><i class="fas fa-parking"></i><p>Free Parking</p></div>
+                            <div class="amenity-icon-item"><i class="fas fa-hot-tub"></i><p>Steam Room</p></div>
+                            <div class="amenity-icon-item"><i class="fas fa-mug-hot"></i><p>Juice Bar</p></div>
+                        </div>
+
+                    </div>
+
+                    <div>
+                        <div class="hours-card">
+                            <span class="hours-status">OPEN NOW</span>
+                            <div class="hours-time">05:00 AM</div>
+                            <p style="font-size: 14px;">Closes at 11:00 PM today</p>
+                            <div style="border-top: 1px solid rgba(255, 255, 255, 0.2); margin-top: 20px; padding-top: 10px;">
+                                <div class="hours-row"><span>Monday - Friday</span><span>05:00 AM - 11:00 PM</span></div>
+                                <div class="hours-row"><span>Saturday</span><span>06:00 AM - 10:00 PM</span></div>
+                                <div class="hours-row"><span>Sunday</span><span>07:00 AM - 09:00 PM</span></div>
+                            </div>
+                        </div>
+
+                        <div class="right-column-card location-card">
+                            <h4><i class="fas fa-map-pin" style="color: var(--color-danger);"></i> Location</h4>
+                            <p>124 Wellness Blvd, Suite 200</p>
+                            <p style="margin-top: -10px; margin-bottom: 20px;">Fitness District, NY 10012</p>
+                            <button class="view-on-map-btn" onclick="alert('Viewing map.')">View on Map</button>
+                            <div class="location-actions" style="margin-top: 15px;">
+                                <button onclick="alert('Navigating...')"><i class="fas fa-route"></i> Navigate</button>
+                                <button onclick="alert('Parking info.')"><i class="fas fa-parking"></i> Parking</button>
+                            </div>
+                        </div>
+
+                        <div class="right-column-card quick-contact">
+                            <h4>Quick Contact</h4>
+                            <div class="contact-detail-new">
+                                <span class="label">RECEPTION</span>
+                                <span class="value"><i class="fas fa-phone"></i> +1 (555) 123-4567</span>
+                            </div>
+                            <div class="contact-detail-new">
+                                <span class="label">EMAIL</span>
+                                <span class="value"><i class="fas fa-envelope"></i> hello@xposefitness.com</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <div id="search-records-view" style="display:none;">
+                <h2 style="font-size: 28px; font-weight: 600; margin-bottom: 30px;">Search Record History</h2>
+
+                <div class="search-records-header">
+                    <div class="search-input-group">
+                        <i class="fas fa-search" style="color: var(--color-text-secondary);"></i>
+                        <input type="text" placeholder="Search by workout name, class, invoice ID, or Instructor...">
+                        <i class="fas fa-keyboard" style="color: var(--color-text-secondary);"></i>
+                    </div>
+                    <button class="export-btn" onclick="alert('Exporting data to CSV.')"><i class="fas fa-file-csv"></i> Export CSV</button>
+                </div>
+
+                <div class="filter-row">
+                    <div class="filter-dropdown">
+                        <select onchange="alert('Filter applied: Record Type')">
+                            <option>All Records</option>
+                            <option>Workouts</option>
+                            <option>Classes</option>
+                            <option>Payments</option>
+                            <option>Purchases</option>
+                        </select>
+                        <i class="fas fa-chevron-down"></i>
+                    </div>
+                    <div class="filter-dropdown">
+                        <select onchange="alert('Filter applied: Date Range')">
+                            <option>Last 30 Days</option>
+                            <option>Last 6 Months</option>
+                            <option>All Time</option>
+                        </select>
+                        <i class="fas fa-calendar-alt"></i>
+                    </div>
+                    <div class="filter-dropdown">
+                        <select onchange="alert('Filter applied: Status')">
+                            <option>Any Status</option>
+                            <option>Completed</option>
+                            <option>Paid</option>
+                            <option>Attended</option>
+                            <option>No Show</option>
+                        </select>
+                        <i class="fas fa-filter"></i>
+                    </div>
+                </div>
+
+                <div class="filter-applied">
+                    <span>Showing <strong>1-8</strong> of <strong>124</strong> results</span>
+                    <span style="display: flex; align-items: center;">
+                        Type: Workouts 
+                        <span class="applied-tag" onclick="alert('Removing filter: Workouts')">
+                            <i class="fas fa-times"></i>
+                        </span>
+                    </span>
+                </div>
+
+                <table class="records-table">
+                    <thead>
+                        <tr>
+                            <th>DATE</th>
+                            <th>ACTIVITY / ITEM</th>
+                            <th>CATEGORY</th>
+                            <th>AMOUNT / DURATION</th>
+                            <th>STATUS</th>
+                            <th>ACTION</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>Oct 24, 2023 <br><small style="color: var(--color-text-secondary);">08:30 AM</small></td>
+                            <td>
+                                <div class="activity-details">
+                                    <div class="icon-placeholder">
+                                        <i class="fas fa-dumbbell" style="font-size: 20px; color: var(--color-accent); margin-right: 10px;"></i>
+                                    </div>
+                                    <div>
+                                        <span class="title">Upper Body Power</span>
+                                        <span class="meta">Trainer: Suraj C.</span>
+                                    </div>
+                                </div>
+                            </td>
+                            <td><span class="category-tag tag-workout">Workout</span></td>
+                            <td>60 min</td>
+                            <td class="status-completed"><i class="fas fa-circle" style="font-size: 8px; margin-right: 5px;"></i> COMPLETED</td>
+                            <td>
+                                <i class="fas fa-eye action-icon view" onclick="alert('Viewing Upper Body Power details.')"></i>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>Oct 20, 2023 <br><small style="color: var(--color-text-secondary);">02:15 PM</small></td>
+                            <td>
+                                <div class="activity-details">
+                                    <div class="icon-placeholder">
+                                        <i class="fas fa-credit-card" style="font-size: 20px; color: var(--color-warning); margin-right: 10px;"></i>
+                                    </div>
+                                    <div>
+                                        <span class="title">Monthly Membership</span>
+                                        <span class="meta">Inv #2023-9942</span>
+                                    </div>
+                                </div>
+                            </td>
+                            <td><span class="category-tag tag-payment">Payment</span></td>
+                            <td>₹3,999.00</td>
+                            <td class="status-paid"><i class="fas fa-circle" style="font-size: 8px; margin-right: 5px;"></i> PAID</td>
+                            <td>
+                                <i class="fas fa-file-alt action-icon" onclick="alert('Viewing invoice #2023-9942.')"></i>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>Oct 18, 2023 <br><small style="color: var(--color-text-secondary);">07:00 AM</small></td>
+                            <td>
+                                <div class="activity-details">
+                                    <div class="icon-placeholder">
+                                        <i class="fas fa-street-view" style="font-size: 20px; color: var(--color-purple); margin-right: 10px;"></i>
+                                    </div>
+                                    <div>
+                                        <span class="title">Vinyasa Flow Yoga</span>
+                                        <span class="meta">Studio B</span>
+                                    </div>
+                                </div>
+                            </td>
+                            <td><span class="category-tag tag-class">Class</span></td>
+                            <td>45 min</td>
+                            <td class="status-attended"><i class="fas fa-circle" style="font-size: 8px; margin-right: 5px;"></i> ATTENDED</td>
+                            <td>
+                                <i class="fas fa-eye action-icon view" onclick="alert('Viewing Vinyasa Flow Yoga details.')"></i>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>Oct 15, 2023 <br><small style="color: var(--color-text-secondary);">06:30 PM</small></td>
+                            <td>
+                                <div class="activity-details">
+                                    <div class="icon-placeholder">
+                                        <i class="fas fa-bolt" style="font-size: 20px; color: var(--color-purple); margin-right: 10px;"></i>
+                                    </div>
+                                    <div>
+                                        <span class="title">HIIT Blast</span>
+                                        <span class="meta">Main Gym</span>
+                                    </div>
+                                </div>
+                            </td>
+                            <td><span class="category-tag tag-class">Class</span></td>
+                            <td>30 min</td>
+                            <td class="status-no-show"><i class="fas fa-circle" style="font-size: 8px; margin-right: 5px;"></i> NO SHOW</td>
+                            <td>
+                                <i class="fas fa-eye action-icon" onclick="alert('Viewing HIIT Blast details.')"></i>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>Oct 10, 2023 <br><small style="color: var(--color-text-secondary);">10:00 AM</small></td>
+                            <td>
+                                <div class="activity-details">
+                                    <div class="icon-placeholder">
+                                        <i class="fas fa-store" style="font-size: 20px; color: var(--color-success); margin-right: 10px;"></i>
+                                    </div>
+                                    <div>
+                                        <span class="title">Protein Shake (Choco)</span>
+                                        <span class="meta">Inv #POS-8823</span>
+                                    </div>
+                                </div>
+                            </td>
+                            <td><span class="category-tag tag-purchase">Purchase</span></td>
+                            <td>₹250.00</td>
+                            <td class="status-paid"><i class="fas fa-circle" style="font-size: 8px; margin-right: 5px;"></i> PAID</td>
+                            <td>
+                                <i class="fas fa-file-alt action-icon" onclick="alert('Viewing invoice #POS-8823.')"></i>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>Oct 08, 2023 <br><small style="color: var(--color-text-secondary);">05:00 PM</small></td>
+                            <td>
+                                <div class="activity-details">
+                                    <div class="icon-placeholder">
+                                        <i class="fas fa-running" style="font-size: 20px; color: var(--color-accent); margin-right: 10px;"></i>
+                                    </div>
+                                    <div>
+                                        <span class="title">Treadmill Run</span>
+                                        <span class="meta">Workout logged</span>
+                                    </div>
+                                </div>
+                            </td>
+                            <td><span class="category-tag tag-workout">Workout</span></td>
+                            <td>45 min</td>
+                            <td class="status-completed"><i class="fas fa-circle" style="font-size: 8px; margin-right: 5px;"></i> COMPLETED</td>
+                            <td>
+                                <i class="fas fa-eye action-icon view" onclick="alert('Viewing Treadmill Run details.')"></i>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>Oct 05, 2023 <br><small style="color: var(--color-text-secondary);">09:30 AM</small></td>
+                            <td>
+                                <div class="activity-details">
+                                    <div class="icon-placeholder">
+                                        <i class="fas fa-child" style="font-size: 20px; color: var(--color-purple); margin-right: 10px;"></i>
+                                    </div>
+                                    <div>
+                                        <span class="title">Zumba Class</span>
+                                        <span class="meta">Studio C</span>
+                                    </div>
+                                </div>
+                            </td>
+                            <td><span class="category-tag tag-class">Class</span></td>
+                            <td>60 min</td>
+                            <td class="status-attended"><i class="fas fa-circle" style="font-size: 8px; margin-right: 5px;"></i> ATTENDED</td>
+                            <td>
+                                <i class="fas fa-eye action-icon view" onclick="alert('Viewing Zumba Class details.')"></i>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>Oct 01, 2023 <br><small style="color: var(--color-text-secondary);">03:00 PM</small></td>
+                            <td>
+                                <div class="activity-details">
+                                    <div class="icon-placeholder">
+                                        <i class="fas fa-credit-card" style="font-size: 20px; color: var(--color-warning); margin-right: 10px;"></i>
+                                    </div>
+                                    <div>
+                                        <span class="title">Personal Trainer Fee</span>
+                                        <span class="meta">Inv #2023-9870</span>
+                                    </div>
+                                </div>
+                            </td>
+                            <td><span class="category-tag tag-payment">Payment</span></td>
+                            <td>₹4,500.00</td>
+                            <td class="status-paid"><i class="fas fa-circle" style="font-size: 8px; margin-right: 5px;"></i> PAID</td>
+                            <td>
+                                <i class="fas fa-file-alt action-icon" onclick="alert('Viewing invoice #2023-9870.')"></i>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+                <p style="text-align: center; color: var(--color-text-secondary); margin-top: 20px;">
+                    Showing 1-8 of 124 results.
+                </p>
+            </div>
+            
+            <div id="membership-view" style="display:none;">
+                <div class="membership-header-promo">
+                    <div class="promo-content-membership">
+                        <h1 class="promo-title-membership">Welcome to Xpose Fitness Hub, Choose Your Path to Fitness</h1>
+                        <p class="promo-text-membership">Flexible plans for every lifestyle. No hidden fees. Transform your body starting today.</p>
+                        <button class="view-plans-btn" onclick="alert('Scroll to plans.')">View Plans</button>
+                    </div>
+                </div>
+
+                <h2 style="text-align: center; margin-top: 40px; margin-bottom: 20px; font-size: 20px;">Select your billing cycle</h2>
+                
+                <div class="billing-cycle-selector">
+                    <button class="active" onclick="alert('Switched to Monthly billing.')">Monthly</button>
+                    <button onclick="alert('Switched to Yearly billing.')">
+                        Yearly <span class="save-tag">Save 20%</span>
+                    </button>
+                </div>
+
+                <div class="membership-card-grid">
+                    <div class="plan-card">
+                        <h3>Basic Access</h3>
+                        <p class="tagline">Essential access for self-starters.</p>
+                        <p class="price">₹2,499<small>/mo</small></p>
+                        <ul class="feature-list">
+                            <li><i class="fas fa-check check"></i> All basic features</li>
+                            <li><i class="fas fa-check check"></i> Gym access (Off-peak hours)</li>
+                            <li><i class="fas fa-check check"></i> Free locker use</li>
+                            <li><i class="fas fa-check check"></i> 1 Free training session</li>
+                            <li><i class="fas fa-times times"></i> No group classes</li>
+                        </ul>
+                        <button class="select-btn" onclick="alert('Selected Basic Plan.')">Select Basic</button>
+                    </div>
+
+                    <div class="plan-card best-value">
+                        <div style="position: absolute; top: -15px; left: 50%; transform: translateX(-50%); background-color: var(--color-accent); color: var(--color-text-primary); padding: 5px 15px; border-radius: 6px; font-size: 12px; font-weight: 700;">BEST VALUE</div>
+                        <h3>Standard</h3>
+                        <p class="tagline">Perfect for regular gym goers.</p>
+                        <p class="price">₹4,999<small>/mo</small></p>
+                        <ul class="feature-list">
+                            <li><i class="fas fa-check check"></i> All basic features</li>
+                            <li><i class="fas fa-check check"></i> Unlimited Group classes</li>
+                            <li><i class="fas fa-check check"></i> Sauna & Steam room access</li>
+                            <li><i class="fas fa-check check"></i> 2 Guest passes / month</li>
+                            <li><i class="fas fa-check check"></i> 10% Merchandise discount</li>
+                        </ul>
+                        <button class="select-btn" onclick="alert('Selected Standard Plan.')">Select Standard</button>
+                    </div>
+
+                    <div class="plan-card">
+                        <h3>Premium</h3>
+                        <p class="tagline">The ultimate fitness experience.</p>
+                        <p class="price">₹8,499<small>/mo</small></p>
+                        <ul class="feature-list">
+                            <li><i class="fas fa-check check"></i> All Standard features</li>
+                            <li><i class="fas fa-check check"></i> Unlimited Personal training</li>
+                            <li><i class="fas fa-check check"></i> Custom Nutrition plan</li>
+                            <li><i class="fas fa-check check"></i> 20% Merchandise discount</li>
+                            <li><i class="fas fa-check check"></i> Priority booking access</li>
+                        </ul>
+                        <button class="select-btn" onclick="alert('Selected Premium Plan.')">Select Premium</button>
+                    </div>
+                </div>
+
+                <div class="faq-section">
+                    <h2>Frequently Asked Questions</h2>
+                    <p style="text-align: center; color: var(--color-text-secondary); margin-bottom: 20px;">Everything you need to know about our memberships.</p>
+
+                    <div class="faq-list">
+                        <div class="faq-item" onclick="this.classList.toggle('open')">
+                            <div class="faq-question">
+                                <span><i class="fas fa-info-circle"></i> Can I cancel my membership anytime?</span>
+                                <i class="fas fa-chevron-down"></i>
+                            </div>
+                            <div class="faq-answer">
+                                Yes, you can cancel your monthly membership with 30 days written notice. Yearly memberships can be frozen or terminated based on your contract terms.
+                            </div>
+                        </div>
+                        <div class="faq-item" onclick="this.classList.toggle('open')">
+                            <div class="faq-question">
+                                <span><i class="fas fa-question-circle"></i> Are there any hidden fees?</span>
+                                <i class="fas fa-chevron-down"></i>
+                            </div>
+                            <div class="faq-answer">
+                                We pride ourselves on transparency. All fees are outlined in your contract. There are no mandatory sign-up or cancellation fees for monthly plans.
+                            </div>
+                        </div>
+                        <div class="faq-item" onclick="this.classList.toggle('open')">
+                            <div class="faq-question">
+                                <span><i class="fas fa-snowflake"></i> Can I freeze my membership?</span>
+                                <i class="fas fa-chevron-down"></i>
+                            </div>
+                            <div class="faq-answer">
+                                Memberships can be frozen for a minimum of one month and a maximum of three months per calendar year, subject to a small monthly administrative fee.
+                            </div>
+                        </div>
+                        <div class="faq-item" onclick="this.classList.toggle('open')">
+                            <div class="faq-question">
+                                <span><i class="fas fa-ticket-alt"></i> Do you offer day passes?</span>
+                                <i class="fas fa-chevron-down"></i>
+                            </div>
+                            <div class="faq-answer">
+                                Yes, day passes are available for ₹500. They include access to the gym floor and one group class of your choice.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="contact-support-footer">
+                    <p style="font-size: 14px; color: var(--color-text-secondary); margin-bottom: 15px;">Still have questions? Can't find the answer you're looking for? Please chat to our friendly team.</p>
+                    <button onclick="alert('Opening contact support chat.')"><i class="fas fa-headset"></i> Contact Support</button>
+                </div>
+            </div>
+            
+        </div>
+    </div>
+
+    <script type="module" src="user.js"></script>
+</body>
+</html>
